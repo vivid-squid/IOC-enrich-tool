@@ -1,0 +1,65 @@
+IOC ENRICHMENT - MANUAL TEST CHECKLIST
+========================================
+
+SETUP
+-----
+[ ] pip install -r requirements.txt runs with no errors
+[ ] .env created from .env.example with real keys
+[ ] streamlit run app.py starts and opens in browser with no traceback
+
+MISSING-KEY HANDLING
+---------------------
+[ ] Rename/empty .env, run app -> UI shows a red error naming the missing
+    key(s), app does NOT crash with a Python traceback
+[ ] Restore .env with valid keys -> error disappears, input box is usable
+
+IOC TYPE DETECTION
+-------------------
+[ ] Enter "8.8.8.8" -> detected as IP
+[ ] Enter "google.com" -> detected as domain
+[ ] Enter a 32-char MD5 hash (e.g. 44d88612fea8a8f36de82e1278abb02f) -> detected as hash
+[ ] Enter a 64-char SHA256 hash -> detected as hash
+[ ] Enter garbage like "not an ioc!!" -> app shows "could not recognize" error,
+    does not call any API
+[ ] Leave input blank and click Enrich -> shows a warning, no crash
+
+PER-SOURCE API CALLS
+----------------------
+[ ] IP input -> AbuseIPDB, OTX, and VirusTotal rows all appear in the table
+[ ] Domain input -> only OTX and VirusTotal rows appear (no AbuseIPDB row)
+[ ] Hash input -> only OTX and VirusTotal rows appear (no AbuseIPDB row)
+[ ] Temporarily set an invalid API key for one source -> that row shows an
+    error message in the "Error" column instead of crashing the whole app
+[ ] Confirm the three calls run in parallel (total wait time is close to the
+    slowest single call, not the sum of all three - eyeball with a stopwatch)
+
+SCORING / VERDICT
+-------------------
+[ ] Known-clean IP (e.g. 1.1.1.1) -> low score, "Clean" verdict
+[ ] Known-malicious test IP or hash (use a public "EICAR" test hash or a
+    known bad IP from a threat feed) -> higher score, "Suspicious"/"Malicious"
+[ ] If every source errors out, score defaults to 0 and verdict shows "Unknown"
+    instead of crashing
+
+AI SUMMARY
+------------
+[ ] With a valid HF_API_TOKEN set -> summary text appears, roughly 3 sentences
+[ ] Remove/blank HF_API_TOKEN, with Ollama running locally -> summary still
+    appears (confirms fallback works)
+[ ] Remove HF_API_TOKEN AND stop Ollama -> app shows the "summary unavailable"
+    message, does not crash
+
+UI SANITY
+-----------
+[ ] Verdict card color matches verdict (green=Clean, yellow=Suspicious,
+    red=Malicious)
+[ ] Score metric displays as "X/100"
+[ ] Table is readable and shows all queried sources, even ones with errors
+[ ] Re-running with a new IOC clears/replaces the previous results (no stale
+    data left on screen)
+
+CODE SANITY (optional, for reviewing before sharing as a portfolio piece)
+---------------------------------------------------------------------------
+[ ] python3 -m py_compile app.py ioc_utils.py llm_summary.py -> no errors
+[ ] No API keys hardcoded anywhere in the source files
+[ ] .env is in .gitignore before pushing to a public repo (add one if missing)
